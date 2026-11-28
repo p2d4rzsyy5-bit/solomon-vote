@@ -1,0 +1,25 @@
+{
+  "polls": [
+    {
+      "id": "hansel-gretel",
+      "question": "헨젤과 그레텔, 둘 중 누가 더 잘못했을까?",
+      "options": [
+        { "id": "o1", "label": "헨젤" },
+        { "id": "o2", "label": "그레텔" }
+      ],
+      "hidden": false,
+      "closed": false
+    },
+    {
+      "id": "little-mermaid",
+      "question": "인어공주 이야기에서 제일 잘못한 사람은?",
+      "options": [
+        { "id": "o1", "label": "인어공주" },
+        { "id": "o2", "label": "왕자" },
+        { "id": "o3", "label": "감전나라 공주" }
+      ],
+      "hidden": true,
+      "closed": false
+    }
+  ]
+}

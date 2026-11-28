@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>솔로몬의 지끈지끈 판결쇼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: 투표용지 느낌 — 한 줄 헤더, 왼쪽 새 투표 만들기, 오른쪽 투표 카드 목록. 좁으면 한 열. */
+:root {
+  --bg: #eef1f5;
+  --paper: #ffffff;
+  --ink: #17233d;
+  --muted: #5d6880;
+  --line: #d5dbe5;
+  --track: #e4e8ef;
+  --accent: #c42f4a;      /* 기표 도장 인주색 */
+  --accent-soft: #f7dfe4;
+  --bar: #2f4d86;
+  --bar-mine: #c42f4a;
+  --ok: #1f7a52;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141d; --paper: #182030; --ink: #e8ecf4; --muted: #9aa5bb; --line: #2b3548;
+    --track: #232c3e; --accent: #ff6b83; --accent-soft: #3a1f29; --bar: #7d9be0; --bar-mine: #ff6b83; --ok: #52c491;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141d; --paper: #182030; --ink: #e8ecf4; --muted: #9aa5bb; --line: #2b3548;
+  --track: #232c3e; --accent: #ff6b83; --accent-soft: #3a1f29; --bar: #7d9be0; --bar-mine: #ff6b83; --ok: #52c491;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 24px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; border-bottom: 2px solid var(--ink); padding-bottom: 14px; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.05; margin: 0; letter-spacing: 0.01em; display: flex; align-items: center; gap: 12px; }
+.sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.live.on .dot { background: var(--ok); box-shadow: 0 0 0 0 var(--ok); animation: pulse 1.8s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; max-width: 760px; width: 100%; margin: 0 auto; }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 20px; }
+.panel h2 { font-size: 16px; margin: 0 0 14px; font-weight: 700; }
+label.lab { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+input[type=text] {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 9px 11px;
+}
+input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form { display: grid; gap: 16px; }
+.opts { display: grid; gap: 8px; }
+.optrow { display: flex; gap: 6px; align-items: center; }
+.optrow span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); width: 18px; text-align: right; flex: none; }
+.btn {
+  font: inherit; font-weight: 600; cursor: pointer; border-radius: 4px; padding: 9px 14px;
+  border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.small { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+.btn.x { border: none; background: transparent; color: var(--muted); padding: 4px 8px; font-size: 18px; line-height: 1; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.err { color: var(--accent); font-size: 13px; margin: 0; }
+
+.polls { display: grid; gap: 18px; }
+.poll { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 20px 20px 16px; display: grid; gap: 14px; }
+.poll-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.poll-q { word-break: keep-all; font-size: 19px; font-weight: 700; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.meta { font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.tag { font-family: var(--font-body); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--track); color: var(--muted); white-space: nowrap; }
+.tag.open { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.tag.wait { background: var(--accent-soft); color: var(--accent); }
+.poll.is-hidden { border-style: dashed; background: transparent; }
+
+.choice {
+  position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; text-align: left; font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; cursor: pointer; overflow: hidden;
+}
+.choice:hover:not(:disabled) { border-color: var(--ink); }
+.choice:disabled { cursor: default; }
+.choice .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--bar) 16%, transparent); transition: width .6s cubic-bezier(.2,.8,.2,1); z-index: 0; }
+.choice.mine { border-color: var(--accent); }
+.choice.mine .fill { background: color-mix(in srgb, var(--bar-mine) 18%, transparent); }
+.choice > *:not(.fill) { position: relative; z-index: 1; }
+.label { overflow-wrap: anywhere; font-weight: 500; }
+.num { font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.num b { font-weight: 600; }
+.num small { color: var(--muted); margin-left: 6px; }
+/* 기표 도장 칸 */
+.stamp { width: 28px; height: 28px; border-radius: 50%; border: 1.5px dashed var(--line); display: grid; place-items: center; }
+.choice.mine .stamp { border: 2px solid var(--accent); background: var(--accent-soft); animation: stamp .35s ease-out; }
+.stamp svg { width: 16px; height: 16px; opacity: 0; }
+.choice.mine .stamp svg { opacity: 1; }
+@keyframes stamp { 0% { transform: scale(1.6) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.choice.lead .label::after { content: "1위"; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--bar); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; vertical-align: 2px; }
+.list { display: grid; gap: 8px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 12px; }
+
+.empty { text-align: center; padding: 48px 20px; border: 2px dashed var(--line); border-radius: 6px; color: var(--muted); }
+.empty .big { font-family: var(--font-display); font-size: 26px; color: var(--ink); margin: 10px 0 4px; }
+.empty svg { width: 56px; height: 56px; }
+.banner { font-size: 13px; padding: 10px 14px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); }
+.confirm { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<style>
+.adminbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 4px; color: var(--muted); }
+.adminbar input { max-width: 220px; }
+.adminbar strong { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M17 9 V31 M17 20 H28" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>
+        솔로몬의 지끈지끈 판결쇼
+      </h1>
+      <p class="sub">누가 더 잘못했을까? 한 표를 찍으면 모두의 화면에서 결과가 바로 바뀝니다. 마음이 바뀌면 다른 쪽을 눌러 고칠 수 있어요.</p>
+    </div>
+    <div class="live" id="live"><span class="dot"></span><span id="liveText">연결 중…</span></div>
+  </header>
+
+  <div class="adminbar" id="adminbar" hidden></div>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="layout">
+    <section aria-label="투표">
+      <div class="polls" id="polls">
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="14" width="30" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14 V8 H26 V14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 21 H25" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <p class="big">곧 판결이 시작됩니다</p>
+          <p class="note" id="emptyNote">투표를 불러오는 중입니다.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const STAMP = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3 V17 M8 10 H15" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // 이 브라우저의 투표자 번호 (로그인 대신)
+  let voterId = store.get('solomon-voter');
+  if (!voterId || !/^[A-Za-z0-9_-]{16,64}$/.test(voterId)) {
+    const a = new Uint8Array(18); crypto.getRandomValues(a);
+    voterId = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+    store.set('solomon-voter', voterId);
+  }
+
+  // 관리자: /admin 주소로 들어오면 키 입력
+  const onAdminPath = location.pathname.replace(/\/+$/, '') === '/admin';
+  let adminKey = store.get('solomon-admin') || '';
+  const state = { polls: [], mine: {}, admin: false, viewers: 0, connected: false, confirmReset: null };
+
+  // ---------- 렌더 ----------
+  const pollsEl = $('polls');
+  const cards = new Map();
+
+  function render() {
+    $('empty').hidden = state.polls.length > 0;
+    if (state.connected) $('emptyNote').textContent = '판결할 사건이 열리면 여기에 나타납니다.';
+    const seen = new Set();
+    state.polls.forEach((p, idx) => {
+      seen.add(p.id);
+      let card = cards.get(p.id);
+      if (!card) { card = buildCard(); cards.set(p.id, card); }
+      updateCard(card, p);
+      if (pollsEl.children[idx + 1] !== card.el) pollsEl.insertBefore(card.el, pollsEl.children[idx + 1] || null);
+    });
+    for (const [id, card] of cards) if (!seen.has(id)) { card.el.remove(); cards.delete(id); }
+  }
+
+  function buildCard() {
+    const el = document.createElement('article');
+    el.className = 'poll';
+    el.innerHTML = `
+      <div class="poll-head">
+        <div style="min-width:0">
+          <h3 class="poll-q"></h3>
+          <div class="meta"><span class="m-total"></span></div>
+        </div>
+        <span class="tag"></span>
+      </div>
+      <div class="list" role="group"></div>
+      <div class="foot">
+        <span class="note f-mine"></span>
+        <div class="row f-actions"></div>
+      </div>`;
+    return { el, choices: new Map() };
+  }
+
+  function updateCard(card, p) {
+    const el = card.el;
+    const counts = p.counts || {};
+    const opts = p.options || [];
+    const total = opts.reduce((s, o) => s + (counts[o.id] || 0), 0);
+    const max = Math.max(0, ...opts.map(o => counts[o.id] || 0));
+    const mine = state.mine[p.id];
+    const closed = !!p.closed, hiddenPoll = !!p.hidden;
+    const canVote = !closed && !hiddenPoll && state.connected;
+    el.classList.toggle('is-hidden', hiddenPoll);
+
+    el.querySelector('.poll-q').textContent = p.question;
+    el.querySelector('.list').setAttribute('aria-label', p.question);
+    el.querySelector('.m-total').textContent = `${total}표`;
+    const tag = el.querySelector('.tag');
+    tag.textContent = hiddenPoll ? '공개 전 · 관리자만 보임' : closed ? '마감' : '진행 중';
+    tag.className = 'tag' + (hiddenPoll ? ' wait' : closed ? '' : ' open');
+
+    const list = el.querySelector('.list');
+    opts.forEach((o, i) => {
+      let c = card.choices.get(o.id);
+      if (!c) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'choice';
+        b.innerHTML = `<span class="fill"></span><span class="stamp">${STAMP}</span><span class="label"></span><span class="num"></span>`;
+        b.addEventListener('click', () => vote(p.id, o.id));
+        c = { b }; card.choices.set(o.id, c);
+      }
+      const n = counts[o.id] || 0;
+      const pct = total ? Math.round((n / total) * 1000) / 10 : 0;
+      const b = c.b;
+      b.querySelector('.label').textContent = o.label;
+      const num = b.querySelector('.num'); num.textContent = '';
+      const bb = document.createElement('b'); bb.textContent = n + '표';
+      const sm = document.createElement('small'); sm.textContent = (pct % 1 ? pct.toFixed(1) : pct) + '%';
+      num.append(bb, sm);
+      b.querySelector('.fill').style.width = pct + '%';
+      b.classList.toggle('mine', mine === o.id);
+      b.classList.toggle('lead', total > 0 && n === max && opts.filter(x => (counts[x.id] || 0) === max).length === 1);
+      b.disabled = !canVote;
+      b.setAttribute('aria-pressed', mine === o.id ? 'true' : 'false');
+      if (list.children[i] !== b) list.insertBefore(b, list.children[i] || null);
+    });
+
+    const mineLabel = opts.find(o => o.id === mine)?.label;
+    el.querySelector('.f-mine').textContent = hiddenPoll
+      ? '아직 참여자에게 보이지 않습니다. “공개하기”를 누르면 바로 나타납니다.'
+      : mineLabel ? `내 선택: ${mineLabel}${closed ? '' : ' · 다른 항목을 눌러 바꿀 수 있어요'}`
+      : closed ? '마감된 투표입니다.' : '선택지를 눌러 한 표를 찍으세요.';
+
+    const actions = el.querySelector('.f-actions');
+    actions.textContent = '';
+    if (mine && canVote) actions.append(mkBtn('투표 취소', () => vote(p.id, null)));
+    if (state.admin) {
+      if (hiddenPoll) actions.append(mkBtn('공개하기', () => adminSet(p.id, { hidden: false })));
+      else {
+        actions.append(mkBtn(closed ? '다시 열기' : '마감하기', () => adminSet(p.id, { closed: !closed })));
+        actions.append(mkBtn('숨기기', () => adminSet(p.id, { hidden: true })));
+      }
+      if (state.confirmReset === p.id) {
+        const w = document.createElement('span'); w.className = 'confirm';
+        w.append('표를 모두 지울까요?', mkBtn('지우기', () => { state.confirmReset = null; adminSet(p.id, { reset: true }); }), mkBtn('아니요', () => { state.confirmReset = null; render(); }));
+        actions.append(w);
+      } else actions.append(mkBtn('표 초기화', () => { state.confirmReset = p.id; render(); }));
+    }
+  }
+  function mkBtn(text, fn) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn ghost small'; b.textContent = text;
+    b.addEventListener('click', fn); return b;
+  }
+
+  // ---------- 동작 ----------
+  let chain = Promise.resolve();
+  function vote(pollId, optionId) {
+    if (optionId !== null && state.mine[pollId] === optionId) return;
+    if (optionId === null) delete state.mine[pollId]; else state.mine[pollId] = optionId;
+    render();
+    chain = chain.then(async () => {
+      const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pollId, voterId, optionId }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); flash(e.error || '표를 저장하지 못했습니다.'); await refresh(); }
+    }).catch(() => { flash('서버에 연결하지 못했습니다. 다시 눌러 주세요.'); });
+  }
+  async function adminSet(pollId, patch) {
+    try {
+      const r = await fetch('/api/admin/poll', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ pollId, ...patch }) });
+      if (!r.ok) flash('관리자 키가 맞지 않습니다.');
+    } catch { flash('서버에 연결하지 못했습니다.'); }
+  }
+  let flashT;
+  function flash(msg) {
+    const b = $('banner'); b.textContent = msg; b.hidden = false;
+    clearTimeout(flashT); flashT = setTimeout(() => { b.hidden = true; }, 5000);
+  }
+  function apply(data) {
+    state.polls = data.polls || [];
+    state.viewers = data.viewers || 0;
+    render(); setLive();
+  }
+  function setLive() {
+    $('live').classList.toggle('on', state.connected);
+    $('liveText').textContent = state.connected
+      ? (state.viewers > 1 ? `실시간 · 지금 ${state.viewers}명 보는 중` : '실시간 연결됨')
+      : '다시 연결하는 중…';
+  }
+  async function refresh() {
+    try {
+      const r = await fetch('/api/state?voter=' + encodeURIComponent(voterId), { headers: adminKey ? { 'x-admin-key': adminKey } : {} });
+      const d = await r.json();
+      state.mine = d.mine || {};
+      state.admin = !!d.admin;
+      apply(d);
+    } catch {}
+  }
+
+  function connect() {
+    const es = new EventSource('/api/events' + (state.admin ? '?key=' + encodeURIComponent(adminKey) : ''));
+    es.onopen = () => { state.connected = true; setLive(); };
+    es.onmessage = (e) => { try { apply(JSON.parse(e.data)); } catch {} };
+    es.onerror = () => { state.connected = false; setLive(); render(); };
+  }
+
+  // ---------- 관리자 바 ----------
+  function renderAdminBar() {
+    const bar = $('adminbar');
+    if (!onAdminPath && !state.admin) { bar.hidden = true; return; }
+    bar.hidden = false; bar.textContent = '';
+    if (state.admin) {
+      const s = document.createElement('strong'); s.textContent = '관리자 모드';
+      bar.append(s, '공개·마감·초기화 버튼이 각 투표 아래에 보입니다.', mkBtn('관리자 나가기', () => { store.del('solomon-admin'); location.href = '/'; }));
+    } else {
+      const inp = document.createElement('input'); inp.type = 'password'; inp.id = 'adminKey'; inp.placeholder = '관리자 키';
+      const go = mkBtn('들어가기', async () => {
+        const k = inp.value.trim();
+        const r = await fetch('/api/admin/check', { headers: { 'x-admin-key': k } }).catch(() => null);
+        if (r && r.ok) { store.set('solomon-admin', k); location.reload(); }
+        else flash('관리자 키가 맞지 않습니다.');
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
+      bar.append('관리자 키를 입력하세요.', inp, go);
+    }
+  }
+
+  (async () => {
+    await refresh();
+    if (adminKey && !state.admin) store.del('solomon-admin');
+    renderAdminBar();
+    connect();
+  })();
+})();
+</script>
+</body>
+</html>

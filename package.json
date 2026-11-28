@@ -1,0 +1,9 @@
+{
+  "name": "solomon-vote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "솔로몬의 지끈지끈 판결쇼 — 로그인 없는 실시간 투표",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
