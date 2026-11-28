@@ -40,7 +40,7 @@
     {
       "id": "mermaid-trial-1",
       "show": "solomon",
-      "question": "재판 1. 왕자의 결혼 이제 맞는가?",
+      "question": "재판 1. 왕자의 결혼 이게 맞는가?",
       "options": [
         {
           "id": "o1",
