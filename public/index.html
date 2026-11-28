@@ -364,6 +364,9 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     }
   }
 
+  // 페이지가 열려 있는 동안 서버가 잠들지 않게 4분마다 신호 보내기
+  setInterval(() => { fetch('/healthz', { cache: 'no-store' }).catch(() => {}); }, 4 * 60 * 1000);
+
   (async () => {
     await refresh();
     if (adminKey && !state.admin) store.del('solomon-admin');
