@@ -14,7 +14,7 @@
       "sub": "오늘 최고의 가족은?",
       "url": "solomon-vote.onrender.com/party",
       "qr": "/qr-party.svg",
-      "judgeOnly": true
+      "judgeOnly": false
     }
   },
   "polls": [

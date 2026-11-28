@@ -11,7 +11,7 @@
 | 주소 | 내용 | 누가 투표하나 |
 |---|---|---|
 | `/` | 솔로몬의 지끈지끈 판결쇼 | 누구나 |
-| `/party` | 우당탕탕 청년부 파티 | 심사위원 코드(`JUDGE_KEY`)를 넣은 사람만 |
+| `/party` | 우당탕탕 청년부 파티 | 주소를 받은 사람 누구나 (`polls.json`에서 `judgeOnly`를 `true`로 바꾸면 `JUDGE_KEY` 코드가 필요) |
 | `/admin`, `/party/admin` | 각 페이지의 관리자 화면 | `ADMIN_KEY`를 아는 사람 |
 
 ## 투표 내용 바꾸기
@@ -35,7 +35,7 @@ http://localhost:3000 이 참여자 화면이고, http://localhost:3000/admin �
    - Build Command: `npm install`
    - Start Command: `npm start`
    - Instance Type: **Free**
-4. **Environment**에 `ADMIN_KEY`(관리자 비밀번호)와 `JUDGE_KEY`(심사위원 코드)를 추가합니다.
+4. **Environment**에 `ADMIN_KEY`(관리자 비밀번호)를 추가합니다.
 5. 배포가 끝나면 `https://<이름>.onrender.com` 주소가 생깁니다. 이 주소를 참여자에게 보내면 됩니다.
 
 ## 무료 플랜에서 주의할 점
