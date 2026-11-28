@@ -142,6 +142,10 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 .adminbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 4px; color: var(--muted); }
 .adminbar input { max-width: 220px; }
 .adminbar strong { color: var(--accent); }
+.gate { background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 32px 24px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.gate h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; }
+.gate .row { justify-content: center; }
+.gate input { max-width: 220px; text-align: center; font-size: 18px; letter-spacing: .1em; }
 </style>
 </head>
 <body>
@@ -150,9 +154,9 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     <div>
       <h1>
         <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M17 9 V31 M17 20 H28" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>
-        솔로몬의 지끈지끈 판결쇼
+        <span id="showTitle">솔로몬의 지끈지끈 판결쇼</span>
       </h1>
-      <p class="sub">누가 더 잘못했을까? 한 표를 찍으면 모두의 화면에서 결과가 바로 바뀝니다. 마음이 바뀌면 다른 쪽을 눌러 고칠 수 있어요.</p>
+      <p class="sub" id="showSub">누가 더 잘못했을까? 한 표를 찍으면 모두의 화면에서 결과가 바로 바뀝니다. 마음이 바뀌면 다른 쪽을 눌러 고칠 수 있어요.</p>
     </div>
     <div class="headright">
       <div class="live" id="live"><span class="dot"></span><span id="liveText">연결 중…</span></div>
@@ -165,6 +169,15 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 
   <div class="layout">
     <section aria-label="투표">
+      <div class="gate" id="gate" hidden>
+        <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="18" width="22" height="16" rx="2" fill="none" stroke="var(--accent)" stroke-width="2.6"/><path d="M14 18 V13 a6 6 0 0 1 12 0 V18" fill="none" stroke="var(--accent)" stroke-width="2.6"/></svg>
+        <h2>심사위원 전용 투표</h2>
+        <p class="note">안내받은 심사위원 코드를 입력하세요.</p>
+        <div class="row">
+          <input type="password" id="judgeKey" placeholder="심사위원 코드" autocomplete="off">
+          <button type="button" class="btn" id="judgeGo">들어가기</button>
+        </div>
+      </div>
       <div class="polls" id="polls">
         <div class="empty" id="empty">
           <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="14" width="30" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14 V8 H26 V14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 21 H25" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -175,9 +188,9 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     </section>
     <aside class="qrside" aria-label="참여 QR 코드">
       <h2>휴대폰으로 참여하기</h2>
-      <div class="qrbox"><img src="/qr.svg" alt="투표 참여 QR 코드" width="240" height="240"></div>
-      <p class="note">카메라로 찍으면 바로 투표할 수 있어요. 로그인 필요 없음.</p>
-      <div class="qrurl">solomon-vote.onrender.com</div>
+      <div class="qrbox"><img class="qrimg" src="/qr.svg" alt="투표 참여 QR 코드" width="240" height="240"></div>
+      <p class="note" id="qrNote">카메라로 찍으면 바로 투표할 수 있어요. 로그인 필요 없음.</p>
+      <div class="qrurl qrtext">solomon-vote.onrender.com</div>
     </aside>
   </div>
 </div>
@@ -185,8 +198,8 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 <div class="qroverlay" id="qrOverlay" hidden role="dialog" aria-modal="true" aria-label="참여 QR 코드">
   <div class="inner">
     <h2>휴대폰 카메라로 찍어 참여하세요</h2>
-    <div class="qrbox"><img src="/qr.svg" alt="투표 참여 QR 코드"></div>
-    <div class="qrurl">solomon-vote.onrender.com</div>
+    <div class="qrbox"><img class="qrimg" src="/qr.svg" alt="투표 참여 QR 코드"></div>
+    <div class="qrurl qrtext">solomon-vote.onrender.com</div>
     <p class="note">아무 곳이나 누르면 닫힙니다</p>
   </div>
 </div>
@@ -209,9 +222,20 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     store.set('solomon-voter', voterId);
   }
 
-  // 관리자: /admin 주소로 들어오면 키 입력
-  const onAdminPath = location.pathname.replace(/\/+$/, '') === '/admin';
+  // 어떤 투표 페이지인지: / 는 판결쇼, /party 는 청년부 파티
+  const cleanPath = location.pathname.replace(/\/+$/, '') || '/';
+  const SHOW = cleanPath === '/party' || cleanPath.startsWith('/party/') ? 'party' : 'solomon';
+  const BASE = SHOW === 'party' ? '/party' : '';
+  // 관리자: 주소 끝에 /admin 을 붙이면 키 입력
+  const onAdminPath = cleanPath.endsWith('/admin');
   let adminKey = store.get('solomon-admin') || '';
+  let judgeKey = store.get('solomon-judge') || '';
+  function authHeaders(extra) {
+    const h = { ...(extra || {}) };
+    if (adminKey) h['x-admin-key'] = adminKey;
+    if (judgeKey) h['x-judge-key'] = judgeKey;
+    return h;
+  }
   const state = { polls: [], mine: {}, admin: false, viewers: 0, connected: false, confirmReset: null };
 
   // ---------- 렌더 ----------
@@ -330,7 +354,7 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     if (optionId === null) delete state.mine[pollId]; else state.mine[pollId] = optionId;
     render();
     chain = chain.then(async () => {
-      const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pollId, voterId, optionId }) });
+      const r = await fetch('/api/vote', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ pollId, voterId, optionId }) });
       if (!r.ok) { const e = await r.json().catch(() => ({})); flash(e.error || '표를 저장하지 못했습니다.'); await refresh(); }
     }).catch(() => { flash('서버에 연결하지 못했습니다. 다시 눌러 주세요.'); });
   }
@@ -345,7 +369,20 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     const b = $('banner'); b.textContent = msg; b.hidden = false;
     clearTimeout(flashT); flashT = setTimeout(() => { b.hidden = true; }, 5000);
   }
+  let metaApplied = false;
   function apply(data) {
+    if (data.show && !metaApplied) {
+      metaApplied = true;
+      document.title = data.show.title;
+      $('showTitle').textContent = data.show.title;
+      $('showSub').textContent = data.show.sub;
+      document.querySelectorAll('.qrimg').forEach(i => { i.src = data.show.qr; });
+      document.querySelectorAll('.qrtext').forEach(t => { t.textContent = data.show.url; });
+      if (data.show.judgeOnly) $('qrNote').textContent = '카메라로 찍고 심사위원 코드를 넣으면 투표할 수 있어요.';
+    }
+    state.locked = !!data.locked;
+    $('gate').hidden = !state.locked;
+    $('polls').hidden = state.locked;
     state.polls = data.polls || [];
     state.viewers = data.viewers || 0;
     render(); setLive();
@@ -358,16 +395,20 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
   }
   async function refresh() {
     try {
-      const r = await fetch('/api/state?voter=' + encodeURIComponent(voterId), { headers: adminKey ? { 'x-admin-key': adminKey } : {} });
+      const r = await fetch('/api/state?show=' + SHOW + '&voter=' + encodeURIComponent(voterId), { headers: authHeaders() });
       const d = await r.json();
       state.mine = d.mine || {};
       state.admin = !!d.admin;
+      state.judge = !!d.judge;
       apply(d);
     } catch {}
   }
 
   function connect() {
-    const es = new EventSource('/api/events' + (state.admin ? '?key=' + encodeURIComponent(adminKey) : ''));
+    let q = '?show=' + SHOW;
+    if (state.admin) q += '&key=' + encodeURIComponent(adminKey);
+    if (state.judge) q += '&jkey=' + encodeURIComponent(judgeKey);
+    const es = new EventSource('/api/events' + q);
     es.onopen = () => { state.connected = true; setLive(); };
     es.onmessage = (e) => { try { apply(JSON.parse(e.data)); } catch {} };
     es.onerror = () => { state.connected = false; setLive(); render(); };
@@ -380,7 +421,7 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
     bar.hidden = false; bar.textContent = '';
     if (state.admin) {
       const s = document.createElement('strong'); s.textContent = '관리자 모드';
-      bar.append(s, '공개·마감·초기화 버튼이 각 투표 아래에 보입니다.', mkBtn('관리자 나가기', () => { store.del('solomon-admin'); location.href = '/'; }));
+      bar.append(s, '공개·마감·초기화 버튼이 각 투표 아래에 보입니다.', mkBtn('관리자 나가기', () => { store.del('solomon-admin'); location.href = BASE || '/'; }));
     } else {
       const inp = document.createElement('input'); inp.type = 'password'; inp.id = 'adminKey'; inp.placeholder = '관리자 키';
       const go = mkBtn('들어가기', async () => {
@@ -397,6 +438,16 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
   // 페이지가 열려 있는 동안 서버가 잠들지 않게 4분마다 신호 보내기
   setInterval(() => { fetch('/healthz', { cache: 'no-store' }).catch(() => {}); }, 4 * 60 * 1000);
 
+  // 심사위원 코드
+  $('judgeGo').addEventListener('click', async () => {
+    const k = $('judgeKey').value.trim();
+    if (!k) return;
+    const r = await fetch('/api/judge/check', { headers: { 'x-judge-key': k } }).catch(() => null);
+    if (r && r.ok) { store.set('solomon-judge', k); location.reload(); }
+    else flash('심사위원 코드가 맞지 않습니다.');
+  });
+  $('judgeKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('judgeGo').click(); });
+
   // QR 크게 보기
   const ov = $('qrOverlay');
   $('qrOpen').addEventListener('click', () => { ov.hidden = false; });
@@ -405,7 +456,8 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 
   (async () => {
     await refresh();
-    if (adminKey && !state.admin) store.del('solomon-admin');
+    if (adminKey && !state.admin) { store.del('solomon-admin'); adminKey = ''; }
+    if (judgeKey && !state.judge) { store.del('solomon-judge'); judgeKey = ''; }
     renderAdminBar();
     connect();
   })();

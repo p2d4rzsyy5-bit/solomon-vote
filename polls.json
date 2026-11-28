@@ -1,7 +1,26 @@
 {
+  "shows": {
+    "solomon": {
+      "path": "/",
+      "title": "솔로몬의 지끈지끈 판결쇼",
+      "sub": "누가 더 잘못했을까? 한 표를 찍으면 모두의 화면에서 결과가 바로 바뀝니다. 마음이 바뀌면 다른 쪽을 눌러 고칠 수 있어요.",
+      "url": "solomon-vote.onrender.com",
+      "qr": "/qr.svg",
+      "judgeOnly": false
+    },
+    "party": {
+      "path": "/party",
+      "title": "우당탕탕 청년부 파티",
+      "sub": "오늘 최고의 가족은?",
+      "url": "solomon-vote.onrender.com/party",
+      "qr": "/qr-party.svg",
+      "judgeOnly": true
+    }
+  },
   "polls": [
     {
       "id": "hansel-gretel",
+      "show": "solomon",
       "question": "헨젤과 그레텔, 둘 중 누가 더 잘못했을까?",
       "options": [
         { "id": "o1", "label": "헨젤" },
@@ -12,6 +31,7 @@
     },
     {
       "id": "little-mermaid",
+      "show": "solomon",
       "question": "인어공주 이야기에서 제일 잘못한 사람은?",
       "options": [
         { "id": "o1", "label": "인어공주" },
@@ -19,6 +39,19 @@
         { "id": "o3", "label": "감전나라 공주" }
       ],
       "hidden": true,
+      "closed": false
+    },
+    {
+      "id": "best-family",
+      "show": "party",
+      "question": "오늘 최고의 가족은?",
+      "options": [
+        { "id": "o1", "label": "세상을 향한 각재전투 (한별가족)" },
+        { "id": "o2", "label": "PRAISE (예나가족)" },
+        { "id": "o3", "label": "어쩌다복음 (상우가족)" },
+        { "id": "o4", "label": "솔로몬의 지끈지끈 판결쇼 (영서가족)" }
+      ],
+      "hidden": false,
       "closed": false
     }
   ]

@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const JUDGE_KEY = process.env.JUDGE_KEY || '';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -17,6 +18,8 @@ if (!ADMIN_KEY) {
 
 // ---------- 상태 ----------
 const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'polls.json'), 'utf8'));
+const SHOWS = seed.shows;
+if (!JUDGE_KEY) console.warn('[경고] JUDGE_KEY 환경 변수가 없습니다. 심사위원 전용 페이지는 관리자만 볼 수 있습니다.');
 
 function loadState() {
   let saved = null;
@@ -25,6 +28,7 @@ function loadState() {
     const s = saved && saved.polls && saved.polls[p.id];
     return {
       id: p.id,
+      show: p.show || 'solomon',
       question: p.question,
       options: p.options,
       hidden: s ? !!s.hidden : !!p.hidden,
@@ -63,22 +67,31 @@ function counts(pollId) {
   return c;
 }
 
-function publicView(isAdmin) {
+function showOf(name) { return SHOWS[name] ? name : 'solomon'; }
+function viewerCount(show) { let n = 0; for (const c of clients) if (c.show === show) n++; return n; }
+function publicView(show, isAdmin, canView) {
+  const meta = SHOWS[show];
+  if (!canView) return { show: meta, locked: true, polls: [], viewers: viewerCount(show) };
   return {
+    show: meta,
+    locked: false,
     polls: state.polls
-      .filter((p) => isAdmin || !p.hidden)
+      .filter((p) => p.show === show && (isAdmin || !p.hidden))
       .map((p) => ({ ...p, counts: counts(p.id) })),
-    viewers: clients.size,
+    viewers: viewerCount(show),
   };
 }
 
 // ---------- 실시간 (Server-Sent Events) ----------
-const clients = new Set(); // { res, isAdmin }
+const clients = new Set(); // { res, show, isAdmin, canView }
 
 function broadcast() {
-  const pub = 'data: ' + JSON.stringify(publicView(false)) + '\n\n';
-  const adm = 'data: ' + JSON.stringify(publicView(true)) + '\n\n';
-  for (const c of clients) c.res.write(c.isAdmin ? adm : pub);
+  const cache = new Map();
+  for (const c of clients) {
+    const k = c.show + '|' + c.isAdmin + '|' + c.canView;
+    if (!cache.has(k)) cache.set(k, 'data: ' + JSON.stringify(publicView(c.show, c.isAdmin, c.canView)) + '\n\n');
+    c.res.write(cache.get(k));
+  }
 }
 let bTimer = null;
 function scheduleBroadcast() {
@@ -88,10 +101,21 @@ function scheduleBroadcast() {
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 25000);
 
 // ---------- 유틸 ----------
+function keyMatches(given, secret) {
+  if (!secret || typeof given !== 'string') return false;
+  const a = Buffer.from(given), b = Buffer.from(secret);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 function isAdminReq(req) {
   const k = req.headers['x-admin-key'] || new URL(req.url, 'http://x').searchParams.get('key') || '';
-  if (!ADMIN_KEY || typeof k !== 'string' || k.length !== ADMIN_KEY.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY));
+  return keyMatches(k, ADMIN_KEY);
+}
+function isJudgeReq(req) {
+  const k = req.headers['x-judge-key'] || new URL(req.url, 'http://x').searchParams.get('jkey') || '';
+  return keyMatches(k, JUDGE_KEY);
+}
+function canViewShow(show, req, admin) {
+  return !SHOWS[show].judgeOnly || admin || isJudgeReq(req);
 }
 function json(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -129,10 +153,12 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/events' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-      const c = { res, isAdmin: isAdminReq(req) };
+      const show = showOf(url.searchParams.get('show'));
+      const admin = isAdminReq(req);
+      const c = { res, show, isAdmin: admin, canView: canViewShow(show, req, admin) };
       clients.add(c);
       res.write('retry: 3000\n\n');
-      res.write('data: ' + JSON.stringify(publicView(c.isAdmin)) + '\n\n');
+      res.write('data: ' + JSON.stringify(publicView(show, c.isAdmin, c.canView)) + '\n\n');
       scheduleBroadcast(); // 접속자 수 갱신
       req.on('close', () => { clients.delete(c); scheduleBroadcast(); });
       return;
@@ -140,10 +166,12 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/state' && req.method === 'GET') {
       const admin = isAdminReq(req);
+      const show = showOf(url.searchParams.get('show'));
+      const canView = canViewShow(show, req, admin);
       const voter = url.searchParams.get('voter') || '';
       const mine = {};
-      if (VOTER_RE.test(voter)) for (const pl of state.polls) if (state.votes[pl.id][voter]) mine[pl.id] = state.votes[pl.id][voter];
-      return json(res, 200, { ...publicView(admin), mine, admin });
+      if (canView && VOTER_RE.test(voter)) for (const pl of state.polls) if (pl.show === show && state.votes[pl.id][voter]) mine[pl.id] = state.votes[pl.id][voter];
+      return json(res, 200, { ...publicView(show, admin, canView), mine, admin, judge: isJudgeReq(req) });
     }
 
     if (p === '/api/vote' && req.method === 'POST') {
@@ -151,6 +179,7 @@ const server = http.createServer(async (req, res) => {
       const { pollId, voterId, optionId } = await readBody(req);
       const poll = state.polls.find((x) => x.id === pollId);
       if (!poll || poll.hidden) return json(res, 404, { error: '없는 투표입니다.' });
+      if (!canViewShow(poll.show, req, isAdminReq(req))) return json(res, 403, { error: '심사위원 코드가 필요합니다.' });
       if (poll.closed) return json(res, 409, { error: '마감된 투표입니다.' });
       if (typeof voterId !== 'string' || !VOTER_RE.test(voterId)) return json(res, 400, { error: '잘못된 요청입니다.' });
       if (optionId === null) delete state.votes[poll.id][voterId];
@@ -172,6 +201,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
+    if (p === '/api/judge/check' && req.method === 'GET') {
+      return json(res, isJudgeReq(req) ? 200 : 403, { judge: isJudgeReq(req) });
+    }
+
     if (p === '/api/admin/check' && req.method === 'GET') {
       return json(res, isAdminReq(req) ? 200 : 403, { admin: isAdminReq(req) });
     }
@@ -180,7 +213,8 @@ const server = http.createServer(async (req, res) => {
 
     // 정적 파일
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
-    let file = p === '/' || p === '/admin' ? '/index.html' : p;
+    const pageRoutes = ['/', '/admin', '/party', '/party/', '/party/admin', '/admin/'];
+    let file = pageRoutes.includes(p) ? '/index.html' : p;
     const full = path.normalize(path.join(PUBLIC_DIR, file));
     if (!full.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'forbidden' });
     fs.readFile(full, (err, buf) => {

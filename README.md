@@ -6,6 +6,14 @@
 - 한 브라우저당 투표마다 한 표이고, 마감 전까지는 언제든 바꾸거나 취소할 수 있습니다.
 - 관리자는 `/admin` 주소에서 관리자 키를 넣고 투표를 공개하거나 숨기고, 마감하거나 표를 초기화할 수 있습니다.
 
+## 페이지
+
+| 주소 | 내용 | 누가 투표하나 |
+|---|---|---|
+| `/` | 솔로몬의 지끈지끈 판결쇼 | 누구나 |
+| `/party` | 우당탕탕 청년부 파티 | 심사위원 코드(`JUDGE_KEY`)를 넣은 사람만 |
+| `/admin`, `/party/admin` | 각 페이지의 관리자 화면 | `ADMIN_KEY`를 아는 사람 |
+
 ## 투표 내용 바꾸기
 
 `polls.json`을 고칩니다. `"hidden": true`인 투표는 관리자가 "공개하기"를 누르기 전까지 참여자에게 보이지 않습니다.
@@ -27,7 +35,7 @@ http://localhost:3000 이 참여자 화면이고, http://localhost:3000/admin �
    - Build Command: `npm install`
    - Start Command: `npm start`
    - Instance Type: **Free**
-4. **Environment**에 `ADMIN_KEY`를 추가하고 나만 아는 비밀번호를 넣습니다.
+4. **Environment**에 `ADMIN_KEY`(관리자 비밀번호)와 `JUDGE_KEY`(심사위원 코드)를 추가합니다.
 5. 배포가 끝나면 `https://<이름>.onrender.com` 주소가 생깁니다. 이 주소를 참여자에게 보내면 됩니다.
 
 ## 무료 플랜에서 주의할 점
