@@ -23,20 +23,48 @@
       "show": "solomon",
       "question": "헨젤과 그레텔, 둘 중 누가 더 잘못했을까?",
       "options": [
-        { "id": "o1", "label": "헨젤" },
-        { "id": "o2", "label": "그레텔" }
+        {
+          "id": "o1",
+          "label": "헨젤"
+        },
+        {
+          "id": "o2",
+          "label": "그레텔"
+        }
       ],
       "hidden": false,
       "closed": false
     },
     {
-      "id": "little-mermaid",
+      "id": "mermaid-trial-1",
       "show": "solomon",
-      "question": "인어공주 이야기에서 제일 잘못한 사람은?",
+      "question": "재판 1. 왕자의 결혼 이제 맞는가?",
       "options": [
-        { "id": "o1", "label": "인어공주" },
-        { "id": "o2", "label": "왕자" },
-        { "id": "o3", "label": "감전나라 공주" }
+        {
+          "id": "o1",
+          "label": "왕자 - 맞다"
+        },
+        {
+          "id": "o2",
+          "label": "인어공주 - 잘못됐다"
+        }
+      ],
+      "hidden": true,
+      "closed": false
+    },
+    {
+      "id": "mermaid-trial-2",
+      "show": "solomon",
+      "question": "재판 2. 동의 없는 굿바이키스 괜찮은가?",
+      "options": [
+        {
+          "id": "o1",
+          "label": "왕자 - 괜찮지 않다"
+        },
+        {
+          "id": "o2",
+          "label": "인어공주 - 괜찮다"
+        }
       ],
       "hidden": true,
       "closed": false
@@ -46,10 +74,22 @@
       "show": "party",
       "question": "오늘 최고의 가족은?",
       "options": [
-        { "id": "o1", "label": "세상을 향한 각재전투 (한별가족)" },
-        { "id": "o2", "label": "PRAISE (예나가족)" },
-        { "id": "o3", "label": "어쩌다복음 (상우가족)" },
-        { "id": "o4", "label": "솔로몬의 지끈지끈 판결쇼 (영서가족)" }
+        {
+          "id": "o1",
+          "label": "세상을 향한 각재전투 (한별가족)"
+        },
+        {
+          "id": "o2",
+          "label": "PRAISE (예나가족)"
+        },
+        {
+          "id": "o3",
+          "label": "어쩌다복음 (상우가족)"
+        },
+        {
+          "id": "o4",
+          "label": "솔로몬의 지끈지끈 판결쇼 (영서가족)"
+        }
       ],
       "hidden": false,
       "closed": false
