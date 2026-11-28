@@ -6,7 +6,8 @@
       "sub": "누가 더 잘못했을까? 한 표를 찍으면 모두의 화면에서 결과가 바로 바뀝니다. 마음이 바뀌면 다른 쪽을 눌러 고칠 수 있어요.",
       "url": "solomon-vote.onrender.com",
       "qr": "/qr.svg",
-      "judgeOnly": false
+      "judgeOnly": false,
+      "hideResults": false
     },
     "party": {
       "path": "/party",
@@ -14,7 +15,8 @@
       "sub": "오늘 최고의 가족은?",
       "url": "solomon-vote.onrender.com/party",
       "qr": "/qr-party.svg",
-      "judgeOnly": false
+      "judgeOnly": false,
+      "hideResults": true
     }
   },
   "polls": [

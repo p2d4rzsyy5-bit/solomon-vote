@@ -33,6 +33,7 @@ function loadState() {
       options: p.options,
       hidden: s ? !!s.hidden : !!p.hidden,
       closed: s ? !!s.closed : !!p.closed,
+      revealed: s ? !!s.revealed : false,
     };
   });
   const votes = {};
@@ -52,7 +53,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const out = { polls: {}, votes: state.votes };
-    for (const p of state.polls) out.polls[p.id] = { hidden: p.hidden, closed: p.closed };
+    for (const p of state.polls) out.polls[p.id] = { hidden: p.hidden, closed: p.closed, revealed: p.revealed };
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(STATE_FILE + '.tmp', JSON.stringify(out));
@@ -77,7 +78,11 @@ function publicView(show, isAdmin, canView) {
     locked: false,
     polls: state.polls
       .filter((p) => p.show === show && (isAdmin || !p.hidden))
-      .map((p) => ({ ...p, counts: counts(p.id) })),
+      .map((p) => {
+        // 결과 비공개 투표: 관리자가 "결과 공개하기"를 누르기 전까지 참여자에게 득표 수를 보내지 않음
+        const hide = !!meta.hideResults && !isAdmin && !p.revealed;
+        return { ...p, counts: hide ? {} : counts(p.id), resultsHidden: hide, hideResults: !!meta.hideResults };
+      }),
     viewers: viewerCount(show),
   };
 }
@@ -186,16 +191,17 @@ const server = http.createServer(async (req, res) => {
       else if (poll.options.some((o) => o.id === optionId)) state.votes[poll.id][voterId] = optionId;
       else return json(res, 400, { error: '없는 선택지입니다.' });
       save(); scheduleBroadcast();
-      return json(res, 200, { ok: true, counts: counts(poll.id) });
+      return json(res, 200, { ok: true });
     }
 
     if (p === '/api/admin/poll' && req.method === 'POST') {
       if (!isAdminReq(req)) return json(res, 403, { error: '관리자 키가 맞지 않습니다.' });
-      const { pollId, hidden, closed, reset } = await readBody(req);
+      const { pollId, hidden, closed, reset, revealed } = await readBody(req);
       const poll = state.polls.find((x) => x.id === pollId);
       if (!poll) return json(res, 404, { error: '없는 투표입니다.' });
       if (typeof hidden === 'boolean') poll.hidden = hidden;
       if (typeof closed === 'boolean') poll.closed = closed;
+      if (typeof revealed === 'boolean') poll.revealed = revealed;
       if (reset === true) state.votes[poll.id] = {};
       save(); scheduleBroadcast();
       return json(res, 200, { ok: true });

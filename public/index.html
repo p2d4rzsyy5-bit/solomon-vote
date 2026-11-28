@@ -289,7 +289,8 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 
     el.querySelector('.poll-q').textContent = p.question;
     el.querySelector('.list').setAttribute('aria-label', p.question);
-    el.querySelector('.m-total').textContent = `${total}표`;
+    const hideRes = !!p.resultsHidden;
+    el.querySelector('.m-total').textContent = hideRes ? '결과는 발표 때 공개됩니다' : `${total}표` + (state.admin && p.hideResults ? (p.revealed ? ' · 모두에게 결과 공개 중' : ' · 참여자에게는 결과 비공개') : '');
     const tag = el.querySelector('.tag');
     tag.textContent = hiddenPoll ? '공개 전 · 관리자만 보임' : closed ? '마감' : '진행 중';
     tag.className = 'tag' + (hiddenPoll ? ' wait' : closed ? '' : ' open');
@@ -309,12 +310,16 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
       const b = c.b;
       b.querySelector('.label').textContent = o.label;
       const num = b.querySelector('.num'); num.textContent = '';
-      const bb = document.createElement('b'); bb.textContent = n + '표';
-      const sm = document.createElement('small'); sm.textContent = (pct % 1 ? pct.toFixed(1) : pct) + '%';
-      num.append(bb, sm);
-      b.querySelector('.fill').style.width = pct + '%';
+      if (!hideRes) {
+        const bb = document.createElement('b'); bb.textContent = n + '표';
+        const sm = document.createElement('small'); sm.textContent = (pct % 1 ? pct.toFixed(1) : pct) + '%';
+        num.append(bb, sm);
+      } else if (mine === o.id) {
+        const bb = document.createElement('b'); bb.textContent = '내 선택'; num.append(bb);
+      }
+      b.querySelector('.fill').style.width = (hideRes ? 0 : pct) + '%';
       b.classList.toggle('mine', mine === o.id);
-      b.classList.toggle('lead', total > 0 && n === max && opts.filter(x => (counts[x.id] || 0) === max).length === 1);
+      b.classList.toggle('lead', !hideRes && total > 0 && n === max && opts.filter(x => (counts[x.id] || 0) === max).length === 1);
       b.disabled = !canVote;
       b.setAttribute('aria-pressed', mine === o.id ? 'true' : 'false');
       if (list.children[i] !== b) list.insertBefore(b, list.children[i] || null);
@@ -334,6 +339,7 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
       else {
         actions.append(mkBtn(closed ? '다시 열기' : '마감하기', () => adminSet(p.id, { closed: !closed })));
         actions.append(mkBtn('숨기기', () => adminSet(p.id, { hidden: true })));
+        if (p.hideResults) actions.append(mkBtn(p.revealed ? '결과 다시 가리기' : '결과 공개하기', () => adminSet(p.id, { revealed: !p.revealed })));
       }
       if (state.confirmReset === p.id) {
         const w = document.createElement('span'); w.className = 'confirm';
