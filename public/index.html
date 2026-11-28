@@ -228,7 +228,8 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
   const BASE = SHOW === 'party' ? '/party' : '';
   // 관리자: 주소 끝에 /admin 을 붙이면 키 입력
   const onAdminPath = cleanPath.endsWith('/admin');
-  let adminKey = store.get('solomon-admin') || '';
+  // 관리자 모드는 /admin 주소에서만. 일반 주소에서는 비밀번호를 기억하고 있어도 참여자 화면으로 보입니다.
+  let adminKey = onAdminPath ? (store.get('solomon-admin') || '') : '';
   let judgeKey = store.get('solomon-judge') || '';
   function authHeaders(extra) {
     const h = { ...(extra || {}) };
@@ -456,7 +457,7 @@ input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--
 
   (async () => {
     await refresh();
-    if (adminKey && !state.admin) { store.del('solomon-admin'); adminKey = ''; }
+    if (onAdminPath && adminKey && !state.admin) { store.del('solomon-admin'); adminKey = ''; }
     if (judgeKey && !state.judge) { store.del('solomon-judge'); judgeKey = ''; }
     renderAdminBar();
     connect();
